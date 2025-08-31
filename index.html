@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Quiz Game - Die Begin</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        
+        .game-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .title {
+            font-size: 2.5em;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            flex: 1;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+        
+        .xp-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        
+        .xp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+        
+        .question-card {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .question-type {
+            font-size: 0.9em;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 10px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+        
+        .question {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+        
+        .options {
+            display: grid;
+            gap: 10px;
+        }
+        
+        .option {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .option:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .option.selected {
+            border-color: #FFD700;
+            background: rgba(255, 215, 0, 0.2);
+        }
+        
+        .option.correct {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.3);
+        }
+        
+        .option.wrong {
+            border-color: #f44336;
+            background: rgba(244, 67, 54, 0.3);
+        }
+        
+        .input-answer {
+            width: 100%;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            color: white;
+            font-size: 1em;
+        }
+        
+        .input-answer::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: transform 0.2s ease;
+            margin: 10px 5px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .feedback {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+        
+        .feedback.correct {
+            background: rgba(76, 175, 80, 0.3);
+            border: 1px solid #4CAF50;
+        }
+        
+        .feedback.wrong {
+            background: rgba(244, 67, 54, 0.3);
+            border: 1px solid #f44336;
+        }
+        
+        .level-up {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            color: #333;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.5);
+            z-index: 1000;
+            animation: levelUpPulse 1s ease-in-out;
+        }
+        
+        @keyframes levelUpPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+        }
+        
+        .game-over {
+            text-align: center;
+            background: rgba(244, 67, 54, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid #f44336;
+        }
+        
+        .start-screen, .end-screen {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1 class="title">Nova Quiz Game</h1>
+            <p>Test jou kennis van "Nova, die Begin"</p>
+        </div>
+        
+        <div id="startScreen" class="start-screen">
+            <h2>🚀 Welkom by die Nova Quiz Game!</h2>
+            <p>Beantwoord vrae oor die roman en klim vlakke op!</p>
+            <p><strong>Reëls:</strong></p>
+            <ul style="text-align: left; max-width: 400px; margin: 0 auto;">
+                <li>Begin met 100 XP en vlak 1</li>
+                <li>Korrekte antwoorde gee jou XP</li>
+                <li>Verkeerde antwoorde kos jou XP</li>
+                <li>As jou XP 0 raak, is die spel verby!</li>
+                <li>Klim vlakke op om moeiliker vrae te ontsluit</li>
+            </ul>
+            <button class="btn" onclick="startGame()">🎮 Begin Spel</button>
+        </div>
+        
+        <div id="gameScreen" class="hidden">
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-label">Vlak</div>
+                    <div class="stat-value" id="level">1</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">XP</div>
+                    <div class="stat-value" id="xp">100</div>
+                    <div class="xp-bar">
+                        <div class="xp-fill" id="xpBar" style="width: 100%"></div>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Vrae</div>
+                    <div class="stat-value"><span id="currentQ">1</span>/<span id="totalQ">30</span></div>
+                </div>
+            </div>
+            
+            <div id="questionCard" class="question-card">
+                <!-- Question content will be inserted here -->
+            </div>
+            
+            <div style="text-align: center;">
+                <button class="btn" id="submitBtn" onclick="submitAnswer()">Dien In</button>
+                <button class="btn" id="nextBtn" onclick="nextQuestion()" style="display: none;">Volgende Vraag</button>
+            </div>
+        </div>
+        
+        <div id="endScreen" class="end-screen hidden">
+            <h2 id="endTitle">Spel Klaar!</h2>
+            <p id="endMessage"></p>
+            <button class="btn" onclick="restartGame()">🔄 Speel Weer</button>
+        </div>
+    </div>
+
+    <script>
+        let currentLevel = 1;
+        let currentXP = 100;
+        let currentQuestionIndex = 0;
+        let selectedAnswer = null;
+        let gameActive = true;
+        
+        const questions = [
+            // Level 1 - Multiple Choice (Easy)
+            {
+                level: 1,
+                type: "Meervoudige Keuse",
+                question: "Wie is die hoofkarakter in die verhaal?",
+                options: ["Duart Niemand", "Lucas Niemand", "Caro Niemand", "Gavin Niemand"],
+                correct: 1,
+                answer: "Lucas Niemand",
+                xp: 10
+            },
+            {
+                level: 1,
+                type: "Meervoudige Keuse",
+                question: "Waar woon Lucas en sy gesin?",
+                options: ["In Kaapstad", "In die dorpie Nova", "In Johannesburg", "In Durban"],
+                correct: 1,
+                answer: "In die dorpie Nova",
+                xp: 10
+            },
+            {
+                level: 1,
+                type: "Meervoudige Keuse",
+                question: "Wat is die Hok?",
+                options: ["'n Skool", "'n Geheimsinnige militêre basis", "'n Hospitaal", "'n Winkelsentrum"],
+                correct: 1,
+                answer: "'n Geheimsinnige militêre basis",
+                xp: 10
+            },
+            {
+                level: 1,
+                type: "Waar/Vals",
+                question: "Werk bykans al die inwoners van Nova by die Hok?",
+                options: ["Waar", "Vals"],
+                correct: 0,
+                answer: "Waar - Bykans al die inwoners van Nova werk by die Hok.",
+                xp: 10
+            },
+            {
+                level: 1,
+                type: "Meervoudige Keuse",
+                question: "Watter soort beeldspraak kry ons in die openingsparagraaf?",
+                options: ["Metafoor", "Vergelyking", "Personifikasie", "Simboliek"],
+                correct: 1,
+                answer: "Vergelyking: Dit is so maklik soos val uit 'n yskas.",
+                xp: 10
+            },
+            {
+                level: 1,
+                type: "Meervoudige Keuse",
+                question: "Hoe kan die genre van die verhaal beskryf word?",
+                options: ["Romantiek", "Wetenskapfiksie / Avontuur", "Komedie", "Historiese fiksie"],
+                correct: 1,
+                answer: "Wetenskapfiksie / Avontuur",
+                xp: 10
+            },
+            {
+                level: 1,
+                type: "Waar/Vals",
+                question: "Voel Lucas steeds so bang oomblikke nadat hy ingeduik het?",
+                options: ["Waar", "Vals"],
+                correct: 1,
+                answer: "Vals - Hy sê dit was 'n goeie plan, hy weet nie hoekom hy so bang was nie.",
+                xp: 10
+            },
+            {
+                level: 1,
+                type: "Meervoudige Keuse",
+                question: "Watter tipe vis was in die water, volgens Duart?",
+                options: ["'n Haai", "'n Baber", "'n Kabeljou", "'n Steenbras"],
+                correct: 1,
+                answer: "'n Baber",
+                xp: 10
+            },
+            {
+                level: 1,
+                type: "Meervoudige Keuse",
+                question: "Wat is die twee militêre personeel se vanne wat Lucas en Duart betrap?",
+                options: ["Smith en Jones", "Chetty en Paulsen", "Van der Merwe en Botha", "Williams en Brown"],
+                correct: 1,
+                answer: "Chetty en Paulsen",
+                xp: 10
+            },
+            {
+                level: 1,
+                type: "Waar/Vals",
+                question: "Herken Paulsen vir Lucas as kolonel Niemand se seun?",
+                options: ["Waar", "Vals"],
+                correct: 0,
+                answer: "Waar - daarom stop hy vir Chetty voor hy skiet.",
+                xp: 10
+            },
+            
+            // Level 2 - Short Answer (Medium)
+            {
+                level: 2,
+                type: "Kort Antwoord",
+                question: "Wat gebeur tydens die terugrit van vakansie?",
+                answer: "Hulle sien ligte en die motor se elektronika val uit",
+                xp: 15
+            },
+            {
+                level: 2,
+                type: "Beskrywing",
+                question: "Watter vreemde wese sien Lucas in die rivier?",
+                answer: "'n Swart, glibberige ding",
+                xp: 15
+            },
+            {
+                level: 2,
+                type: "Emosionele Analise",
+                question: "Watter emosie ervaar Lucas die meeste in die begin van die verhaal?",
+                answer: "Onsekerheid en nuuskierigheid",
+                xp: 15
+            },
+            {
+                level: 2,
+                type: "Kort Antwoord",
+                question: "Watter sin wys vir ons dat Lucas dink hy is 'n beter swemmer as fietsryer?",
+                answer: "Hy (verwysend na Duart) het nou wel die fietsresies gewen, maar Lucas wéét van swem.",
+                xp: 15
+            },
+            {
+                level: 2,
+                type: "Beskrywing",
+                question: "Beskryf die ding wat Lucas in die water sien en voel.",
+                answer: "Hy is groot, koud en slymerig. Hy gooi 'n donker skaduwee en stuur 'n elektriese lading deur die water.",
+                xp: 15
+            },
+            {
+                level: 2,
+                type: "Kort Antwoord",
+                question: "Wat kry Lucas op sy fiets nadat dit by die huis afgelewer is?",
+                answer: "'n Nota wat lees dat die tyd aangebreek het; hy moet versigtig wees.",
+                xp: 15
+            },
+            {
+                level: 2,
+                type: "Meervoudige Keuse",
+                question: "Watter deel van die kennisgewingbord maak Lucas veral bekommerd?",
+                options: ["Hoogs beperkte gebied", "Geen toegang sonder toestemming", "Oortreders sal geskiet word", "Alle bogenoemde"],
+                correct: 2,
+                answer: "Oortreders sal geskiet word",
+                xp: 15
+            },
+            {
+                level: 2,
+                type: "Meervoudige Keuse",
+                question: "Hoe voel Lucas oor sy pa na die terugrit?",
+                options: ["Hy vertrou hom volledig", "Hy dink sy pa hou iets weg", "Hy is kwaad vir hom", "Hy is bang vir hom"],
+                correct: 1,
+                answer: "Hy dink sy pa hou iets weg",
+                xp: 15
+            },
+            {
+                level: 2,
+                type: "Kort Antwoord",
+                question: "Hoe ervaar Lucas die nuwe skooljaar?",
+                answer: "Hy maak nuwe vriende wat nuuskierig is soos hy",
+                xp: 15
+            },
+            
+            // Level 3 - Analysis (Hard)
+            {
+                level: 3,
+                type: "Tema-analise",
+                question: "Watter tema word deur die Hok verteenwoordig?",
+                answer: "Geheimhouding en beheer",
+                xp: 20
+            },
+            {
+                level: 3,
+                type: "Simboliese Analise",
+                question: "Wat simboliseer die swart ding in die rivier?",
+                answer: "Die onbekende en gevaarlike waarheid",
+                xp: 20
+            },
+            {
+                level: 3,
+                type: "Kort Antwoord",
+                question: "Wat doen Lucas en sy vriende om meer uit te vind?",
+                answer: "Hulle begin self ondersoek in te stel",
+                xp: 20
+            },
+            {
+                level: 3,
+                type: "Analise",
+                question: "Watter woorde op bladsy 18 dui Lucas se gemoedstoestand aan ná sy vreemde ervaring in die water?",
+                answer: 'Lucas se kop is \'n "warboel van gedagtes", hy "stotter" as hy praat, sy "asemhaling keer stadig terug na normaal", sy oë draai "bang" terug na die water.',
+                xp: 20
+            },
+            {
+                level: 3,
+                type: "Meervoudige Keuse",
+                question: "Hoekom is Lucas verlig toe hy die stem van sy pa herken?",
+                options: ["Sy pa was nie kwaad nie", "Sy pa het tot hulle redding gekom", "Sy pa was trots op hom", "Sy pa het hom geprys"],
+                correct: 1,
+                answer: "Sy pa het tot hulle redding gekom",
+                xp: 20
+            },
+            {
+                level: 3,
+                type: "Ontdekking",
+                question: "Wat ontdek hulle oor die Hok se werk?",
+                answer: "Daar is moontlik buiteaardse eksperimente",
+                xp: 20
+            },
+            {
+                level: 3,
+                type: "Konflik Analise",
+                question: "Wat veroorsaak spanning in Lucas se gesin?",
+                answer: "Sy pa se geheime",
+                xp: 20
+            },
+            {
+                level: 3,
+                type: "Interpretasie",
+                question: "Hoekom voel Lucas se huis skielik vir hom soos 'n tronk?",
+                answer: "Hy voel hy kan nie doen wat hy wil nie. Sy pa perk hom in.",
+                xp: 20
+            },
+            {
+                level: 3,
+                type: "Waar/Vals",
+                question: "Slaag Lucas daarin om die sleutelwoord van die rekenaar te kraak?",
+                options: ["Waar", "Vals"],
+                correct: 1,
+                answer: "Vals - die rekenaarprofiel word uiteindelik vir 24 uur gesluit.",
+                xp: 20
+            },
+            {
+                level: 3,
+                type: "Analise",
+                question: "Skep die einde van die hoofstuk afwagting? Hoekom?",
+                answer: 'Ja, want iemand praat skielik agter Lucas-hulle en sê: "I knew we would find them sooner or later."',
+                xp: 20
+            },
+            
+            // Level 4 - Character Analysis (Very Hard)
+            {
+                level: 4,
+                type: "Karakteranalise",
+                question: "Hoe kan Lucas as karakter beskryf word?",
+                answer: "Nuuskierig, vasberade, dapper",
+                xp: 25
+            },
+            {
+                level: 4,
+                type: "Vriendskap Analise",
+                question: "Watter rol speel vriendskap in die verhaal?",
+                answer: "Dit help Lucas om moed te hê en ondersoek te doen",
+                xp: 25
+            },
+            {
+                level: 4,
+                type: "Spanningstegniek",
+                question: "Hoe word spanning en gevaar opgebou?",
+                answer: "Deur vreemde verskynsels en militêre geheime",
+                xp: 25
+            },
+            {
+                level: 4,
+                type: "Karakteranalise",
+                question: "Wat laat jou dink dat Caro dalk 'n ogie op Lucas het?",
+                answer: "Sy kyk skaam na Lucas en kyk dan weer vinnig af.",
+                xp: 25
+            },
+            {
+                level: 4,
+                type: "Emosionele Analise",
+                question: "Watter berou het Lucas ná die insident by die Hok?",
+                answer: "Hy is spyt hy het na Duart geluister. Hy moes eerder die oggend by die huis gebly het.",
+                xp: 25
+            },
+            {
+                level: 4,
+                type: "Meervoudige Keuse",
+                question: "Tot watter skokkende ontdekking kom die groep vriende?",
+                options: ["Hulle ouers werk saam", "Nie een van hulle weet werklik wat hulle ouers in die Hok doen nie", "Hulle ouers is almal militêr", "Die Hok is 'n geheime basis"],
+                correct: 1,
+                answer: "Nie een van hulle weet werklik wat hulle ouers in die Hok doen nie.",
+                xp: 25
+            },
+            {
+                level: 4,
+                type: "Gevoelsanalise",
+                question: "Hoe voel Lucas daaroor dat nie een van hulle weet wat hulle ouers in die Hok doen nie?",
+                answer: "Hy voel onrustig. Hy kan nie glo dat dit moontlik is nie.",
+                xp: 25
+            },
+            {
+                level: 4,
+                type: "Besluitneming",
+                question: "Wat is die belangrikste keuse wat Lucas moet maak?",
+                answer: "Om die waarheid te soek al is dit gevaarlik",
+                xp: 25
+            },
+            {
+                level: 4,
+                type: "Militêre Reaksie",
+                question: "Hoe reageer die militêre mag toe die kinders nader aan die waarheid kom?",
+                answer: "Hulle probeer dit stilmaak",
+                xp: 25
+            },
+            {
+                level: 4,
+                type: "Interpretasie",
+                question: "Wie vermoed Lucas is in die motor met swart vensters wat verbyry?",
+                answer: "Sy pa wat dalk op hom kom spioeneer het.",
+                xp: 25
+            },
+            
+            // Level 5 - Expert Level (Extremely Hard)
+            {
+                level: 5,
+                type: "Titel Analise",
+                question: "Wat is die betekenis van die titel 'Die Begin'?",
+                answer: "Dit dui op die begin van 'n groter avontuur/reeks",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Kritiese Denke",
+                question: "Waarom dink jy hou die soldate dinge weg van die dorp?",
+                answer: "Omdat dit geheim en gevaarlik is",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Omgewing Analise",
+                question: "Hoe dra die omgewing van Nova by tot die atmosfeer?",
+                answer: "Dit is geïsoleer en geheim",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Selfkennis",
+                question: "Wat leer Lucas oor homself in die verhaal?",
+                answer: "Hy is dapperder as wat hy gedink het",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Hooftema",
+                question: "Wat is die sentrale tema van die boek?",
+                answer: "Die soeke na waarheid in 'n wêreld van geheime",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Ekspert Analise",
+                question: "Vertaal die volledige waarskuwingsbord wat Lucas-hulle sien.",
+                answer: "Waarskuwing. Hierdie is 'n hoogs beperkte gebied (of spergebied, of verbode gebied). Absoluut geen toegang sonder die nodige toestemming (of outoriteit) nie. Oortreders sal geskiet word.",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Simboliese Analise",
+                question: "Hoe koel Lucas af wanneer hy nie kan slaap nie?",
+                answer: "Hy gaan swem.",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Detailanalise",
+                question: "Wat sien Lucas uit die hoek van sy oog toe hy opkyk na die sterre?",
+                answer: "Hy sien 'n beweging.",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Beskrywende Analise",
+                question: "Beskryf hoe die ruimtewese lyk wat Lucas by die palmboom sien.",
+                answer: "Hy het 'n klein lyf, grys vel, en 'n groot kop met swart oë.",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Hoofkonflik",
+                question: "Wat is die belangrikste konflik in die storie?",
+                answer: "Die waarheid teenoor geheimhouding",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Psigologiese Analise",
+                question: "Waarom dink jy vertrou Lucas nie sy pa heeltemal nie?",
+                answer: "Omdat sy pa sekere dinge wegsteek",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Simboliese Interpretasie",
+                question: "Wat beteken dit dat die motor se elektronika ophou werk?",
+                answer: "Dat die vreemde krag/ligte dit beïnvloed",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Karakterverskille",
+                question: "Hoe verskil Lucas van sy vriende?",
+                answer: "Hy is meer vasberade om die waarheid uit te vind",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Literêre Tegniek",
+                question: "Wat is die rol van drome en raaisels in die verhaal?",
+                answer: "Dit dra by tot die misterie en spanning",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Klimaks Analise",
+                question: "Watter skokkende onthulling maak Olive vir Lucas in die supermark?",
+                answer: "Olive en Caro het self ook al ruimtewesens gesien.",
+                xp: 30
+            },
+            
+            // Bonus Expert Questions
+            {
+                level: 5,
+                type: "Uitdaging",
+                question: "Watter nuus gee Duart vir Lucas oor Caro?",
+                answer: "Duart vertel vir Lucas dat Caro van hom (Lucas) hou.",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Gevorderde Interpretasie",
+                question: "Watter twee verdere beperkings plaas Lucas se pa op sy vryheid?",
+                answer: "Hy vat Lucas se selfoon en plaas 'n sleutelwoord op Lucas se rekenaar.",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Meester Vlak",
+                question: "Wat verbied Lucas se pa hom ná die insident by die Hok?",
+                answer: "Lucas en Duart mag mekaar vir 'n ruk lank nie sien nie.",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Einde Analise",
+                question: "Hoe eindig die boek?",
+                answer: "Met die besef dat dit net die begin is van 'n groter reis",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Konflik Bydrae",
+                question: "Hoe dra die Hok by tot die konflik?",
+                answer: "Dit is die bron van geheimhouding en gevaar",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Lucas se Vrese",
+                question: "Wat is Lucas se grootste vrees?",
+                answer: "Dat die Hok en die vreemde dinge mense skade sal doen",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Skrywer se Keuse",
+                question: "Waarom dink jy het die skrywer die verhaal in Nova laat afspeel?",
+                answer: "Omdat dit 'n perfekte plek is vir geheime en isolasie",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Kritiese Evaluering",
+                question: "Hoe voel jy oor die militêre se rol in die verhaal?",
+                answer: "Hulle is teenstanders wat die waarheid wegsteek",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Betekenis van Ontmoeting",
+                question: "Wat beteken die ontmoeting met die wese vir Lucas?",
+                answer: "Dit bevestig sy vermoedens oor iets buite-aards",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Karakterontwikkeling",
+                question: "Hoe verander Lucas van die begin tot die einde?",
+                answer: "Hy groei van onseker na dapper en vasberade",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Lesse vir Lesers",
+                question: "Wat leer lesers uit Lucas se ervaring?",
+                answer: "Om vrae te vra en nie blindelings te vertrou nie",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Morele Evaluering",
+                question: "Sou jy Lucas se besluite as wys of roekeloos beskryf?",
+                answer: "Albei—wys om die waarheid te soek, maar gevaarlik",
+                xp: 30
+            },
+            {
+                level: 5,
+                type: "Reeks Rede",
+                question: "Waarom dink jy is die boek geskryf as deel van 'n reeks?",
+                answer: "Omdat die storie groter is as een boek en bou spanning op",
+                xp: 30
+            },
+        ];
+        
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            updateStats();
+            loadQuestion();
+        }
+        
+        function updateStats() {
+            document.getElementById('level').textContent = currentLevel;
+            document.getElementById('xp').textContent = currentXP;
+            document.getElementById('currentQ').textContent = currentQuestionIndex + 1;
+            document.getElementById('totalQ').textContent = questions.length;
+            
+            const xpPercentage = Math.max(0, (currentXP / 100) * 100);
+            document.getElementById('xpBar').style.width = xpPercentage + '%';
+        }
+        
+        function loadQuestion() {
+            if (currentQuestionIndex >= questions.length) {
+                endGame(true);
+                return;
+            }
+            
+            const question = questions[currentQuestionIndex];
+            
+            // Check if player has reached required level
+            if (question.level > currentLevel) {
+                // Skip to next available question or end game
+                currentQuestionIndex++;
+                loadQuestion();
+                return;
+            }
+            
+            let questionHTML = `
+                <div class="question-type">${question.type} - Vlak ${question.level}</div>
+                <div class="question">${question.question}</div>
+            `;
+            
+            if (question.options) {
+                questionHTML += '<div class="options">';
+                question.options.forEach((option, index) => {
+                    questionHTML += `
+                        <div class="option" onclick="selectOption(${index})">
+                            ${option}
+                        </div>
+                    `;
+                });
+                questionHTML += '</div>';
+            } else {
+                questionHTML += `
+                    <input type="text" class="input-answer" id="textAnswer" 
+                           placeholder="Tik jou antwoord hier..." maxlength="500">
+                `;
+            }
+            
+            document.getElementById('questionCard').innerHTML = questionHTML;
+            document.getElementById('submitBtn').style.display = 'inline-block';
+            document.getElementById('nextBtn').style.display = 'none';
+            selectedAnswer = null;
+        }
+        
+        function selectOption(index) {
+            // Remove previous selection
+            document.querySelectorAll('.option').forEach(opt => opt.classList.remove('selected'));
+            // Add selection to clicked option
+            document.querySelectorAll('.option')[index].classList.add('selected');
+            selectedAnswer = index;
+        }
+        
+        function submitAnswer() {
+            const question = questions[currentQuestionIndex];
+            let userAnswer;
+            let isCorrect = false;
+            
+            if (question.options) {
+                userAnswer = selectedAnswer;
+                isCorrect = selectedAnswer === question.correct;
+            } else {
+                userAnswer = document.getElementById('textAnswer').value.trim();
+                // Simple text matching (case insensitive)
+                isCorrect = userAnswer.toLowerCase().includes(question.answer.toLowerCase().substring(0, 20));
+            }
+            
+            // Show feedback
+            let feedbackHTML = '';
+            if (isCorrect) {
+                currentXP += question.xp;
+                feedbackHTML = `
+                    <div class="feedback correct">
+                        ✅ Korrek! +${question.xp} XP<br>
+                        <small>${question.answer}</small>
+                    </div>
+                `;
+                
+                // Check for level up
+                if (currentXP >= 100 * currentLevel) {
+                    levelUp();
+                }
+            } else {
+                const xpLoss = Math.floor(question.xp / 2);
+                currentXP -= xpLoss;
+                feedbackHTML = `
+                    <div class="feedback wrong">
+                        ❌ Verkeerd! -${xpLoss} XP<br>
+                        <small>Korrekte antwoord: ${question.answer}</small>
+                    </div>
+                `;
+                
+                if (currentXP <= 0) {
+                    currentXP = 0;
+                    endGame(false);
+                    return;
+                }
+            }
+            
+            // Show correct/wrong options
+            if (question.options) {
+                document.querySelectorAll('.option').forEach((opt, index) => {
+                    if (index === question.correct) {
+                        opt.classList.add('correct');
+                    } else if (index === selectedAnswer && selectedAnswer !== question.correct) {
+                        opt.classList.add('wrong');
+                    }
+                });
+            }
+            
+            document.getElementById('questionCard').innerHTML += feedbackHTML;
+            document.getElementById('submitBtn').style.display = 'none';
+            document.getElementById('nextBtn').style.display = 'inline-block';
+            
+            updateStats();
+        }
+        
+        function levelUp() {
+            currentLevel++;
+            const levelUpDiv = document.createElement('div');
+            levelUpDiv.className = 'level-up';
+            levelUpDiv.innerHTML = `
+                🎉 VLAK OP! 🎉<br>
+                Jy is nou vlak ${currentLevel}!<br>
+                Moeiliker vrae ontsluit!
+            `;
+            document.body.appendChild(levelUpDiv);
+            
+            setTimeout(() => {
+                document.body.removeChild(levelUpDiv);
+            }, 2000);
+        }
+        
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+        
+        function endGame(completed) {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('hidden');
+            
+            let title, message;
+            if (!completed && currentXP <= 0) {
+                title = "💀 Game Over!";
+                message = `Jou XP het opgeraak! Jy het ${currentQuestionIndex} vrae beantwoord en vlak ${currentLevel} bereik.`;
+            } else if (completed) {
+                title = "🏆 Gefeliciteerd!";
+                message = `Jy het al die vrae voltooi! Finale vlak: ${currentLevel}, Finale XP: ${currentXP}`;
+            }
+            
+            document.getElementById('endTitle').textContent = title;
+            document.getElementById('endMessage').textContent = message;
+        }
+        
+        function restartGame() {
+            currentLevel = 1;
+            currentXP = 100;
+            currentQuestionIndex = 0;
+            selectedAnswer = null;
+            gameActive = true;
+            
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
